@@ -1,0 +1,12 @@
+SkillProof — LinkedIn draft
+
+I built SkillProof, a student portfolio workspace designed to help students showcase projects, skills and certificates.
+
+The project includes privacy controls, portfolio discovery, messaging, career guidance and a news brief. I also created an interactive showcase to demonstrate the experience.
+
+GitHub repository: [add your repository link after upload]
+Live showcase: [add your GitHub Pages link after publishing]
+
+I am continuing to improve the project and would welcome feedback.
+
+#WebDevelopment #StudentProjects #GitHub #Portfolio
