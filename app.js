@@ -18,13 +18,13 @@ function submit(form,label,fn){const b=el("button",label);form.append(actions(b)
 async function upload(file){if(!file||!file.size)return null;if(file.size>5242880)throw Error("File must be under 5 MB.");const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(",")[1]);r.onerror=reject;r.readAsDataURL(file);});return (await api("files",{name:file.name,type:file.type,data})).id;}
 function avatar(u,cls="avatar",isPublic=false){const a=el("div",null,cls);if(u.avatar){const im=el("img");im.src=(isPublic?"/api/public-file/":"/api/files/")+u.avatar;im.alt="Profile photo";a.append(im);}else a.textContent=(u.name||"S")[0].toUpperCase();return a;}
 function side(){ $("sideName").textContent=user.name;const old=$("sideAvatar");const a=avatar(user);a.id="sideAvatar";old.replaceWith(a);}
-const pages=["Overview","My profile","Projects","Certificates","Explore","Messages","Career guide","News brief"];
-function navigate(p){page=p;notice("");$("pageTitle").textContent=p;$("nav").replaceChildren(...pages.map((n,i)=>btn(["◈","◎","▤","◇","◉","▣","✦","▥"][i]+"  "+n,()=>navigate(n),"navbtn"+(n===p?" active":""))));$("page").replaceChildren();return render();}
+const pages=["Overview","My profile","Projects","Certificates","Explore","Messages","Career guide","News brief","Learning hub"];
+function navigate(p){page=p;notice("");$("pageTitle").textContent=p;$("nav").replaceChildren(...pages.map((n,i)=>btn(["◈","◎","▤","◇","◉","▣","✦","▥","▤"][i]+"  "+n,()=>navigate(n),"navbtn"+(n===p?" active":""))));$("page").replaceChildren();return render();}
 function start(){ $("auth").hidden=true;$("shell").hidden=false;side();return navigate("Overview");}
 $("authToggle").onclick=()=>{register=!register;$("nameLabel").hidden=!register;$("authName").required=register;$("authSubmit").textContent=register?"Create account":"Sign in";$("authToggle").textContent=register?"Already have an account? Sign in":"New here? Create account";$("authError").textContent="";};
 $("authName").required=true;
 $("authForm").onsubmit=e=>{e.preventDefault();run(async()=>{const j=await api(register?"register":"login",{name:$("authName").value,email:$("email").value,password:$("password").value});user=j.user;$("password").value="";await start();});};
-$("logout").onclick=()=>run(async()=>{await api("logout",{});user=null;items=[];chatWith=null;$("shell").hidden=true;$("auth").hidden=false;});
+$("logout").onclick=()=>run(async()=>{await api("logout",{});user=null;items=[];chatWith=null;learningLoaded=false;learningPrefs={};$("shell").hidden=true;$("auth").hidden=false;});
 async function reloadItems(){items=(await api("entries")).entries;}
 async function render(){const p=$("page");
 if(page==="Overview"){await reloadItems();const hero=el("section",null,"hero");add(hero,el("div","YOUR STUDENT WORKSPACE","eyebrow"),el("h1","Welcome, "+user.name.split(" ")[0]+"."),el("p","Build a portfolio that shows your skills, projects and achievements."),actions(btn("Edit profile",()=>navigate("My profile")),btn("Explore students",()=>navigate("Explore"),"secondary")));p.append(hero);
@@ -58,13 +58,27 @@ field(rf,"Course name","title","","text",true);field(rf,"Official course link","
 async function loadReminders(){const j=await api("reminders");list.replaceChildren();const today=new Date().toLocaleDateString("en-CA");for(const x of j.reminders){const e=el("div",null,"entry");add(e,el("strong",x.title),el("p",x.due+" · "+(x.due<=today?"Reminder due":"Upcoming")));if(x.url)e.append(link("Course page",x.url));e.append(actions(btn("Remove",async()=>{await api("reminders/"+x.id,{},"DELETE");await loadReminders();},"secondary")));list.append(e);}if(!j.reminders.length)list.append(empty("No reminders yet."));}
 submit(rf,"Save reminder",async d=>{await api("reminders",Object.fromEntries(d));rf.reset();await loadReminders();notice("Reminder saved.");});
 add(reminders,el("small","Reminders appear here when you visit. Check official course dates first."),rf,list);p.append(reminders);await loadReminders();return;}
-if(page==="News brief"){const c=panel("Daily headlines"),select=el("select"),list=el("div");for(const [v,n] of [["world","World"],["india","India / current affairs"],["sport","Sports"],["science","Science"]]){const o=el("option",n);o.value=v;select.append(o);}async function load(){list.replaceChildren(empty("Loading headlines…"));try{const j=await api("news?category="+select.value);list.replaceChildren();if(!j.items.length)list.append(empty("No headlines available."));for(const x of j.items){const a=link(x.title,x.link);a.className="newslink";a.append(el("small",new Date(x.date).toLocaleString()+" · BBC"));list.append(a);}}catch(e){list.replaceChildren(empty(e.message));}}select.onchange=()=>run(load);add(c,el("p","Recent headlines from BBC feeds. Open a headline to read the full story."),select,actions(btn("Refresh",load,"secondary")),list);p.append(c);await load();return;}
+if(page==="Learning hub"){await renderLearning();return;}
+if(page==="News brief"){
+ const c=panel("Daily headlines"),select=el("select"),list=el("div"),meta=await api("news-sources");
+ for(const x of meta.sources){const o=el("option",x.name);o.value=x.id;select.append(o);}
+ let sequence=0;
+ async function load(){const n=++sequence;list.replaceChildren(empty("Loading headlines…"));try{
+ const j=await api("news?category="+select.value);if(n!==sequence)return;list.replaceChildren();
+ if(!j.items.length)list.append(empty("No matching headlines right now."));
+ for(const x of j.items){const a=link(x.title,x.link);a.className="newslink";a.append(el("small",[x.source,new Date(x.date).toLocaleString()].join(" · ")));list.append(a);}
+ }catch(e){if(n===sequence){list.replaceChildren(empty(e.message));const src=meta.sources.find(x=>x.id===select.value);if(src?.homepage)list.append(link("Open source website",src.homepage));}}}
+ select.onchange=()=>run(load);
+ add(c,el("p","Choose a source. Headlines link to the publisher or Google News. Internet is required."),select,actions(btn("Refresh",load,"secondary")),list);
+ p.append(c);await load();return;
+}
 }
 async function showPortfolio(id){const j=await api("portfolio/"+id);const p=$("page");p.replaceChildren();const c=panel();add(c,avatar(j.user,"avatar",true),el("h1",j.user.name),el("p",j.user.headline||""),el("p",j.user.college||""),el("p",j.user.about||""),el("p",j.user.skills||""));for(const [n,h] of [["GitHub",j.user.github],["LinkedIn",j.user.linkedin],["Website",j.user.website]])if(h)c.append(link(n,h),el("br"));p.append(c);for(const x of j.entries){const a=panel(x.body.title);add(a,el("small",x.kind),el("p",x.body.description||x.body.issuer||""));if(x.body.link)a.append(link("Open link",x.body.link));if(x.file)a.append(link("Attachment","/api/files/"+x.file));p.append(a);}p.prepend(actions(btn("Back to Explore",()=>navigate("Explore"),"secondary")));if(user.public&&user.chat&&j.user.chat&&id!==user.id)p.append(btn("Message",()=>openChat(j.user)));if(id!==user.id)p.append(actions(btn("Block",async()=>{if(confirm("Block this student?")){await api("block",{id});await navigate("Explore");}},"danger"),btn("Report",async()=>{const reason=prompt("Reason for report");if(reason){await api("report",{id,reason});notice("Report saved for the server operator.");}},"secondary")));}
 async function openChat(u){chatWith=u;$("pageTitle").textContent="Messages";page="Messages";$("page").replaceChildren();await chatPanel(u);}
 async function chatPanel(u){const c=panel("Chat with "+u.name),log=el("div",null,"chatlog"),f=el("form");async function load(){const j=await api("messages?with="+u.id);log.replaceChildren();for(const m of j.messages)log.append(el("div",m.body,"bubble"+(m.sender===user.id?" mine":"")));log.scrollTop=log.scrollHeight;}field(f,"Message","text","","textarea",true);submit(f,"Send",async d=>{await api("messages",{to:u.id,text:d.get("text")});f.reset();await load();});add(c,log,f,actions(btn("Refresh messages",load,"secondary"),btn("All conversations",()=>{chatWith=null;return navigate("Messages");},"secondary")));$("page").append(c);await load();}
 async function publicView(id){const j=await api("public/"+id);$("auth").hidden=true;$("shell").hidden=false;$("logout").hidden=true;$("sideName").textContent="Public portfolio";$("sideAvatar").textContent="S";$("nav").replaceChildren();$("pageTitle").textContent="Public portfolio";const p=$("page"),c=panel();add(c,avatar(j.user,"avatar",true),el("h1",j.user.name),el("p",j.user.headline||""),el("p",j.user.college||""),el("p",j.user.about||""),el("p",j.user.skills||""));for(const [n,h] of [["GitHub",j.user.github],["LinkedIn",j.user.linkedin],["Website",j.user.website]])if(h)c.append(link(n,h),el("br"));p.append(c);for(const x of j.entries){const a=panel(x.body.title);add(a,el("small",x.kind),el("p",x.body.description||x.body.issuer||""));if(x.body.link)a.append(link("Open link",x.body.link));if(x.file)a.append(link("Attachment","/api/public-file/"+x.file));p.append(a);}}
 run(async()=>{if(publicId){await publicView(Number(publicId));return;}user=(await api("me")).user;if(user)await start();});
+
 
 
 

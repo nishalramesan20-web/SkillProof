@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {getNews,sources} from './news.mjs';
 import {execFile} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto';
@@ -18,6 +19,7 @@ CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,sender INTEGER REFERE
 CREATE TABLE IF NOT EXISTS blocks(uid INTEGER REFERENCES users(id) ON DELETE CASCADE,other INTEGER REFERENCES users(id) ON DELETE CASCADE,PRIMARY KEY(uid,other));
 CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY,uid INTEGER REFERENCES users(id) ON DELETE CASCADE,other INTEGER REFERENCES users(id) ON DELETE CASCADE,reason TEXT,created INTEGER);
 CREATE TABLE IF NOT EXISTS reminders(id INTEGER PRIMARY KEY,uid INTEGER REFERENCES users(id) ON DELETE CASCADE,title TEXT,url TEXT,due TEXT);
+CREATE TABLE IF NOT EXISTS learning(uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, preferences TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS entry_owner ON entries(uid);
 CREATE INDEX IF NOT EXISTS message_pair ON messages(sender,recipient,id);`);
 const q=s=>db.prepare(s);
@@ -36,17 +38,13 @@ function session(res,id){const t=randomBytes(32).toString('hex');q('INSERT INTO 
 function current(req){const t=(req.headers.cookie||'').match(/(?:^|;\s*)sp_session=([a-f0-9]{64})(?:;|$)/)?.[1];return t&&q('SELECT users.* FROM users JOIN sessions ON users.id=sessions.uid WHERE token=? AND expires>?').get(t,Date.now());}
 async function body(req){let chunks=[],size=0;for await(const c of req){size+=c.length;if(size>7500000)fail(413,'File too large.');chunks.push(c);}try{const b=JSON.parse(Buffer.concat(chunks).toString()||'{}');if(!b||typeof b!=='object'||Array.isArray(b))throw 0;return b;}catch{fail(400,'Invalid request.');}}
 const entries=(id,onlyPublic=false)=>q('SELECT id,kind,body,public,file FROM entries WHERE uid=?'+(onlyPublic?' AND public=1':'')+' ORDER BY id DESC').all(id).map(e=>({...e,body:JSON.parse(e.body)}));
-const feeds={world:'https://feeds.bbci.co.uk/news/world/rss.xml',india:'https://feeds.bbci.co.uk/news/world/asia/india/rss.xml',sport:'https://feeds.bbci.co.uk/sport/rss.xml',science:'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml'};
-const cache=new Map();
-function decode(s){return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#(?:39|x27|8217);/gi,'’').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Math.min(+n,0x10ffff)));}
-async function news(cat){if(!Object.hasOwn(feeds,cat))fail(400,'Unknown category.');const c=cache.get(cat);if(c&&Date.now()-c.at<300000)return c.items;const r=await fetch(feeds[cat],{signal:AbortSignal.timeout(9000),redirect:'error'});if(!r.ok)throw Error();const xml=await r.text();const items=[...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0,10).map(m=>{const tag=t=>decode(m[1].match(new RegExp('<'+t+'[^>]*>([\\s\\S]*?)</'+t+'>'))?.[1]||'').trim();return {title:tag('title'),link:tag('link'),date:tag('pubDate')};}).filter(x=>/^https:\/\//.test(x.link));cache.set(cat,{at:Date.now(),items});return items;}
 const server=http.createServer(async(req,res)=>{
 res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
 res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
 const send=(o,s=200)=>{res.writeHead(s,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(o));};
 try{
 const u=new URL(req.url,'http://localhost'),p=u.pathname,m=req.method;
-if(!p.startsWith('/api/')){const f={'/':'app.html','/app.js':'app.js','/style.css':'style.css'}[p];if(!f||m!=='GET')return send({error:'Not found'},404);res.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8'});return res.end(readFileSync(path.join(root,f)));}
+if(!p.startsWith('/api/')){const f={'/':'app.html','/app.js':'app.js','/style.css':'style.css','/learning.js':'learning.js'}[p];if(!f||m!=='GET')return send({error:'Not found'},404);res.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8'});return res.end(readFileSync(path.join(root,f)));}
 if(m!=='GET'){let origin;try{origin=new URL(req.headers.origin).host;}catch{fail(403,'Invalid origin.');}if(origin!==req.headers.host||req.headers['sec-fetch-site']==='cross-site')fail(403,'Invalid origin.');if(!req.headers['content-type']?.startsWith('application/json'))fail(415,'JSON required.');}
 const me=current(req);
 if(p==='/api/me'&&m==='GET')return send({user:me?own(me):null});
@@ -85,10 +83,22 @@ if(/^\/api\/portfolio\/\d+$/.test(p)&&m==='GET'){const id=+p.split('/').pop(),us
 if(p==='/api/messages'&&m==='GET'){const other=Number(u.searchParams.get('with'));if(!other){const ids=q('SELECT DISTINCT CASE WHEN sender=? THEN recipient ELSE sender END AS id FROM messages WHERE sender=? OR recipient=?').all(me.id,me.id,me.id);return send({users:ids.map(x=>q('SELECT * FROM users WHERE id=?').get(x.id)).filter(x=>x&&!blocked(me.id,x.id)).map(pub)});}if(blocked(me.id,other))fail(403,'Conversation unavailable.');return send({messages:q('SELECT id,sender,body,created FROM messages WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?) ORDER BY id DESC LIMIT 200').all(me.id,other,other,me.id).reverse()});}
 if(p==='/api/messages'&&m==='POST'){const b=await body(req),other=Number(b.to),target=q('SELECT * FROM users WHERE id=?').get(other),text=str(b.text,1500);if(!target||other===me.id||!prof(me).public||!prof(me).chat||!prof(target).public||!prof(target).chat||blocked(me.id,other)||!text)fail(403,'Both profiles must be public with chat enabled.');throttle('chat:'+me.id,30,60000);q('INSERT INTO messages(sender,recipient,body,created) VALUES(?,?,?,?)').run(me.id,other,text,Date.now());return send({ok:true});}
 if(['/api/block','/api/report'].includes(p)&&m==='POST'){const b=await body(req),other=Number(b.id);if(other===me.id||!q('SELECT id FROM users WHERE id=?').get(other))fail(400,'Invalid user.');if(p==='/api/block')q('INSERT OR IGNORE INTO blocks VALUES(?,?)').run(me.id,other);else{const reason=str(b.reason,500);if(!reason)fail(400,'Reason required.');q('INSERT INTO reports(uid,other,reason,created) VALUES(?,?,?,?)').run(me.id,other,reason,Date.now());}return send({ok:true});}
-if(p==='/api/news'&&m==='GET'){try{return send({items:await news(u.searchParams.get('category')||'world'),source:'BBC'});}catch{return send({error:'News feed unavailable. Try again later.'},503);}}
+if(p==='/api/news-sources'&&m==='GET')return send({sources});
+if(p==='/api/news'&&m==='GET'){try{return send(await getNews(u.searchParams.get('category')||'world'));}catch{return send({error:'This news feed is unavailable. Try another source or open the publisher website.'},503);}}
+if(p==='/api/learning'&&m==='GET'){const row=q('SELECT preferences FROM learning WHERE uid=?').get(me.id);return send({preferences:row?JSON.parse(row.preferences):{}});}
+if(p==='/api/learning'&&m==='POST'){
+const b=await body(req),json=JSON.stringify(b);
+if(json.length>32000)fail(400,'Learning preferences are too large.');
+const allowed=['mode','branch','sem','university','syllabusUrl','board','grade','subject','boardUrl','exam','internQuery','done','jobs','custom','courseName','courseTerm','courseUrl'];
+if(Object.keys(b).some(k=>!allowed.includes(k)))fail(400,'Invalid learning preferences.');
+for(const key of ['syllabusUrl','boardUrl','courseUrl'])if(b[key])b[key]=url(b[key]);
+if(b.jobs&&!Array.isArray(b.jobs))fail(400,'Invalid saved opportunities.');
+if(b.jobs){if(b.jobs.length>100)fail(400,'Too many opportunities.');b.jobs=b.jobs.map(x=>({title:str(x.title,150),url:url(x.url),due:str(x.due,10)}));}
+q('INSERT INTO learning(uid,preferences) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET preferences=excluded.preferences').run(me.id,JSON.stringify(b));return send({ok:true});
+}
 if(p==='/api/reminders'&&m==='GET')return send({reminders:q('SELECT * FROM reminders WHERE uid=? ORDER BY due').all(me.id)});
 if(p==='/api/reminders'&&m==='POST'){
-const b=await body(req),title=str(b.title,150),due=str(b.due,10),link=url(b.link);
+const b=await body(req),title=str(b.title,150),due=str(b.due,10),link=url(b.link||b.url);
 if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(due)||Number.isNaN(Date.parse(due)))fail(400,'Enter a title and valid date.');
 q('INSERT INTO reminders(uid,title,url,due) VALUES(?,?,?,?)').run(me.id,title,link,due);
 return send({ok:true});

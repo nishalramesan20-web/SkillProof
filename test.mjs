@@ -13,6 +13,12 @@ for(let i=0;i<80;i++){try{await fetch(base+'/api/me');break;}catch{if(i===79)thr
 const a=await call('register',{name:'Asha',email:'asha@example.test',password:'test-password-123'});
 assert.equal(a.status,200);const ac=a.cookie,aid=a.body.user.id;
 const b=await call('register',{name:'Ben',email:'ben@example.test',password:'test-password-456'});assert.equal(b.status,200);const bc=b.cookie,bid=b.body.user.id;
+assert.equal((await call('learning',{mode:'BTech',branch:'Mechanical Engineering',sem:'3',custom:{'BTech|Mechanical Engineering|3':['Fluid mechanics']}},ac)).status,200);
+assert.equal((await call('learning',undefined,ac)).body.preferences.sem,'3');
+assert.deepEqual((await call('learning',undefined,bc)).body.preferences,{});
+assert.equal((await call('learning',{unknown:true},ac)).status,400);
+assert.equal((await call('news-sources',undefined,ac)).body.sources.length,10);
+assert.equal((await call('news?category=invalid',undefined,ac)).status,503);
 assert.equal((await call('public/'+aid)).status,404);
 assert.equal((await call('explore',undefined,bc)).body.users.length,0);
 assert.equal((await call('profile',{name:'Asha',skills:'Python',public:true,chat:true},ac)).status,200);
@@ -35,5 +41,4 @@ await call('logout',{},ac);assert.equal((await call('entries',undefined,ac)).sta
 assert.equal((await call('login',{email:'asha@example.test',password:'test-password-123'})).status,200);
 console.log('PASS: authentication, privacy, public portfolio, entries, ownership, messaging, blocking, guide, reminders and logout');
 }finally{proc.kill();await new Promise(r=>proc.once('exit',r));rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
-
 
