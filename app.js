@@ -25,10 +25,26 @@ $("authToggle").onclick=()=>{register=!register;$("nameLabel").hidden=!register;
 $("authName").required=true;
 $("authForm").onsubmit=e=>{e.preventDefault();run(async()=>{const j=await api(register?"register":"login",{name:$("authName").value,email:$("email").value,password:$("password").value});user=j.user;$("password").value="";await start();});};
 $("logout").onclick=()=>run(async()=>{await api("logout",{});user=null;items=[];chatWith=null;learningLoaded=false;learningPrefs={};assistantHistory=[];calendarDate=dateKey(new Date());calendarView="Month";calendarRegion="Kerala";calendarExams=null;calendarFilters={Personal:true,Holiday:true,Observance:true,Exam:true};$("shell").hidden=true;$("auth").hidden=false;});
+function dailyFocus(){
+ const ideas=[
+  ["Recall without notes","Choose one topic and explain it from memory. Check your notes afterwards.","Learning hub","Open learning hub"],
+  ["Practice a question","Try one exam-style question, then review the steps you found difficult.","Learning hub","Open learning hub"],
+  ["Review a project","Add one clear result or screenshot to a project in your portfolio.","Projects","Open projects"],
+  ["Plan your week","Check your calendar and reserve a short study session for an upcoming exam.","Calendar","Open calendar"],
+  ["Explore a syllabus","Open your learning hub and choose one unit to work through today.","Learning hub","Open learning hub"],
+  ["Update a certificate","Add a recently completed course or certificate to your portfolio.","Certificates","Open certificates"],
+  ["Reflect on progress","Write down what you learned this week and one topic to revisit.","Learning hub","Open learning hub"]
+ ];
+ const now=new Date(),day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
+ const [title,description,destination,label]=ideas[day%ideas.length],card=panel(),icon=el("span","✦","focus-icon"),copy=el("div",null,"focus-copy");
+ card.classList.add("daily-focus");icon.setAttribute("aria-hidden","true");
+ add(copy,el("div","TODAY'S STUDY IDEA","eyebrow"),el("h3",title),el("p",description));
+ add(card,icon,copy,btn(label,()=>navigate(destination),"secondary"));return card;
+}
 async function reloadItems(){items=(await api("entries")).entries;}
 async function render(){const p=$("page");
-if(page==="Overview"){await reloadItems();const hero=el("section",null,"hero");add(hero,el("div","YOUR STUDENT WORKSPACE","eyebrow"),el("h1","Welcome, "+user.name.split(" ")[0]+"."),el("p","Build a portfolio that shows your skills, projects and achievements."),actions(btn("Edit profile",()=>navigate("My profile")),btn("Explore students",()=>navigate("Explore"),"secondary")));p.append(hero);
-const grid=el("div",null,"grid");for(const [n,v] of [["Skills",(user.skills||"").split(",").filter(x=>x.trim()).length],["Projects",items.filter(x=>x.kind==="project").length],["Certificates",items.filter(x=>x.kind==="certificate").length]]){const c=panel();add(c,el("small",n),el("div",v,"stat"));grid.append(c);}p.append(grid);
+if(page==="Overview"){await reloadItems();const hero=el("section",null,"hero");add(hero,el("div","YOUR STUDENT WORKSPACE","eyebrow"),el("h1","Welcome, "+user.name.split(" ")[0]+"."),el("p","Build a portfolio that shows your skills, projects and achievements."),actions(btn("Edit profile",()=>navigate("My profile")),btn("Explore students",()=>navigate("Explore"),"secondary")));p.append(hero,dailyFocus());
+const grid=el("div",null,"grid stats-grid");for(const [n,v] of [["Skills",(user.skills||"").split(",").filter(x=>x.trim()).length],["Projects",items.filter(x=>x.kind==="project").length],["Certificates",items.filter(x=>x.kind==="certificate").length]]){const c=panel();add(c,el("small",n),el("div",v,"stat"));grid.append(c);}p.append(grid);
 const privacy=panel("Portfolio visibility");add(privacy,el("p",user.public?"Public portfolio is enabled.":"Your portfolio is private. Only you can see it."),actions(btn("Privacy settings",()=>navigate("My profile"),"secondary")));if(user.public){const address=location.origin+"/?portfolio="+user.id;add(privacy,link("Open public portfolio",address),actions(btn("Copy link",async()=>{await navigator.clipboard.writeText(address);notice("Link copied.");},"secondary")));}p.append(privacy);
 const alerts=panel("Your reminders");const savedReminders=(await api("reminders")).reminders;
 const now=dateKey(new Date());
