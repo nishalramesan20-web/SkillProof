@@ -8,7 +8,7 @@
 <nav id="nav" aria-label="Demo sections"></nav><section id="content" aria-live="polite"></section>
 <footer>This showcase uses fictional sample data. The full application includes a Node.js server and database.</footer></main>
 <script>
-const sections=["Overview","Portfolio","Projects","Certificates","Explore","Messages","Career guide","News brief"];
+const sections=["Overview","Portfolio","Projects","Certificates","Explore","Messages","Career guide","News brief","Learning hub"];
 const content=document.getElementById("content"),nav=document.getElementById("nav");
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function card(title,text){const n=node("article",undefined,"card");n.append(node("h3",title),node("p",text));return n;}
@@ -20,7 +20,15 @@ if(s==="Certificates")content.append(card("Python Foundations","Sample certifica
 if(s==="Explore")content.append(card("Public student portfolios","Discover students who choose to share their work."),card("Alex Student","Python · React · Public profile"));
 if(s==="Messages")content.append(card("Student conversation","Alex: What did you use to build your project?"),card("You","I used React for the interface."),card("Chat privacy","Both students must enable public profiles and messaging."));
 if(s==="Career guide")content.append(card("Learning guide","Ask for a learning path, course suggestions or certificate guidance in the full app."),card("Course reminders","Save a date and official course link to revisit an opportunity."));
-if(s==="News brief")content.append(card("Daily headlines","The full app loads recent world, India, sports and science headlines from BBC feeds."));
+if(s==="News brief")content.append(card("Daily headlines","The full app loads headlines from BBC, Indian Express, CNBC, Google News and Google News searches for 24 News, Reporter TV and Cricbuzz."));
+if(s==="Learning hub"){
+ const c=card("Choose a learning path","The full app saves your choices and progress to your account.");
+ const select=node("select"),result=node("div");
+ const paths={"BTech":"Choose a branch and semester 1–8, then add topics from your official syllabus.","School":"Choose class 10, 11 or 12 and CBSE or a state board.","Other course":"Add your course, term and official syllabus link.","Competitive exams":"Explore JEE, NEET, NDA and state exam resources.","Internships":"Search Unstop, Google Careers, Internshala and LinkedIn in the full app."};
+ for(const key of Object.keys(paths)){const o=node("option",key);o.value=key;select.append(o);}
+ function update(){result.replaceChildren(node("p",paths[select.value]));}
+ select.onchange=update;c.append(select,result);update();content.append(c);
+}
 }
 for(const s of sections){const b=node("button",s);b.onclick=()=>show(s);nav.append(b);}document.getElementById("explore").onclick=()=>{show("Portfolio");nav.scrollIntoView({behavior:"smooth"});};show("Overview");
 </script></body></html>
