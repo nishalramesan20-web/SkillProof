@@ -24,7 +24,7 @@ if errorlevel 1 (
   exit /b 1
 )
 set SKILLPROOF_OPEN=1
-node server.mjs
+node launch.mjs
 echo.
 echo If startup failed, extract the ZIP to a folder you can edit, such as Documents.
 echo Keep this window open while using SkillProof.

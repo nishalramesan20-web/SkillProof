@@ -1,6 +1,8 @@
 import http from 'node:http';
 import {getNews,sources} from './news.mjs';
 import {catalog} from './student-catalog.mjs';
+import {publicDays} from './holiday-events.mjs';
+import {validDate,validateEvent,occurrences,exportCalendar} from './calendar-store.mjs';
 import {examCalendar} from './exam-calendar.mjs';
 import {aiAvailable,answerStudent,resourceAnswer,nptelCourses} from './student-assistant.mjs';
 import {execFile} from 'node:child_process';
@@ -22,6 +24,7 @@ CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,sender INTEGER REFERE
 CREATE TABLE IF NOT EXISTS blocks(uid INTEGER REFERENCES users(id) ON DELETE CASCADE,other INTEGER REFERENCES users(id) ON DELETE CASCADE,PRIMARY KEY(uid,other));
 CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY,uid INTEGER REFERENCES users(id) ON DELETE CASCADE,other INTEGER REFERENCES users(id) ON DELETE CASCADE,reason TEXT,created INTEGER);
 CREATE TABLE IF NOT EXISTS reminders(id INTEGER PRIMARY KEY,uid INTEGER REFERENCES users(id) ON DELETE CASCADE,title TEXT,url TEXT,due TEXT);
+CREATE TABLE IF NOT EXISTS calendar_events(id INTEGER PRIMARY KEY,uid INTEGER REFERENCES users(id) ON DELETE CASCADE,data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS learning(uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, preferences TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS entry_owner ON entries(uid);
 CREATE INDEX IF NOT EXISTS message_pair ON messages(sender,recipient,id);`);
@@ -99,6 +102,29 @@ if(b.jobs&&!Array.isArray(b.jobs))fail(400,'Invalid saved opportunities.');
 if(b.jobs){if(b.jobs.length>100)fail(400,'Too many opportunities.');b.jobs=b.jobs.map(x=>({title:str(x.title,150),url:url(x.url),due:str(x.due,10)}));}
 q('INSERT INTO learning(uid,preferences) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET preferences=excluded.preferences').run(me.id,JSON.stringify(b));return send({ok:true});
 }
+if(p==='/api/calendar'&&m==='GET'){
+ const from=u.searchParams.get('from'),to=u.searchParams.get('to'),region=u.searchParams.get('region')||'Kerala';
+ if(!validDate(from)||!validDate(to)||to<from||Date.parse(to)-Date.parse(from)>370*86400000||!['Kerala','India','None'].includes(region))fail(400,'Invalid calendar range.');
+ const saved=q('SELECT * FROM calendar_events WHERE uid=?').all(me.id).flatMap(r=>occurrences({...JSON.parse(r.data),id:r.id,uid:r.uid},from,to));
+ const reminders=q('SELECT * FROM reminders WHERE uid=? AND due>=? AND due<=?').all(me.id,from,to).map(r=>({id:r.id,title:r.title,start:r.due,end:r.due,allDay:true,category:'Reminder',url:r.url,legacy:true}));
+ const days=await publicDays(from,to,region);
+ return send({events:saved,reminders,days});
+}
+if(p==='/api/calendar-events'&&m==='POST'){
+ const b=await body(req);let event;try{event=validateEvent(b);}catch(e){fail(400,e.message);}
+ if(q('SELECT count(*) AS n FROM calendar_events WHERE uid=?').get(me.id).n>=1000&&!b.id)fail(400,'Calendar limit reached.');
+ if(b.id){const r=q('UPDATE calendar_events SET data=? WHERE id=? AND uid=?').run(JSON.stringify(event),Number(b.id),me.id);if(!r.changes)fail(404,'Event not found.');}
+ else q('INSERT INTO calendar_events(uid,data) VALUES(?,?)').run(me.id,JSON.stringify(event));
+ return send({ok:true});
+}
+if(/^\/api\/calendar-events\/\d+$/.test(p)&&m==='DELETE'){
+ const r=q('DELETE FROM calendar_events WHERE id=? AND uid=?').run(+p.split('/').pop(),me.id);if(!r.changes)fail(404,'Event not found.');return send({ok:true});
+}
+if(p==='/api/calendar-export'&&m==='GET'){
+ const events=q('SELECT * FROM calendar_events WHERE uid=?').all(me.id).map(r=>({...JSON.parse(r.data),id:r.id,uid:r.uid}));
+ res.writeHead(200,{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="skillproof-calendar.ics"','Cache-Control':'no-store'});
+ return res.end(exportCalendar(events));
+}
 if(p==='/api/reminders'&&m==='GET')return send({reminders:q('SELECT * FROM reminders WHERE uid=? ORDER BY due').all(me.id)});
 if(p==='/api/reminders'&&m==='POST'){
 const b=await body(req),title=str(b.title,150),due=str(b.due,10),link=url(b.link||b.url);
@@ -124,7 +150,7 @@ if(p==='/api/assistant'&&m==='POST'){
  if(messages.some(x=>!['user','assistant'].includes(x.role)||!x.content)||messages.at(-1).role!=='user')fail(400,'Invalid conversation.');
  if(!aiAvailable())return send(await resourceAnswer(messages.at(-1).content));
  try{return send(await answerStudent(messages));}
- catch{return send({error:'AI service unavailable. Check the server API configuration and try again.'},503);}
+ catch(e){const safe=['Could not reach the GPT service. Please try again.','The OpenAI API key was rejected. Restart SkillProof with a valid key.','OpenAI rate or usage limit reached. Check API billing and try again later.','GPT could not answer. Check the API model and access, then try again.','GPT returned no answer. Please try again.'];return send({error:safe.includes(e.message)?e.message:'GPT service unavailable. Please try again.'},503);}
 }
 return send({error:'Not found'},404);
 }catch(e){if(!res.headersSent)send({error:e.status?e.message:'Something went wrong. Please try again.'},e.status||500);else res.end();}

@@ -18,13 +18,13 @@ function submit(form,label,fn){const b=el("button",label);form.append(actions(b)
 async function upload(file){if(!file||!file.size)return null;if(file.size>5242880)throw Error("File must be under 5 MB.");const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(",")[1]);r.onerror=reject;r.readAsDataURL(file);});return (await api("files",{name:file.name,type:file.type,data})).id;}
 function avatar(u,cls="avatar",isPublic=false){const a=el("div",null,cls);if(u.avatar){const im=el("img");im.src=(isPublic?"/api/public-file/":"/api/files/")+u.avatar;im.alt="Profile photo";a.append(im);}else a.textContent=(u.name||"S")[0].toUpperCase();return a;}
 function side(){ $("sideName").textContent=user.name;const old=$("sideAvatar");const a=avatar(user);a.id="sideAvatar";old.replaceWith(a);}
-const pages=["Overview","My profile","Projects","Certificates","Explore","Messages","AI assistant","News brief","Learning hub","Exam calendar"];
+const pages=["Overview","My profile","Projects","Certificates","Explore","Messages","AI assistant","News brief","Learning hub","Calendar"];
 function navigate(p){page=p;notice("");$("pageTitle").textContent=p;$("nav").replaceChildren(...pages.map((n,i)=>btn(["◈","◎","▤","◇","◉","▣","✦","▥","▤","▦"][i]+"  "+n,()=>navigate(n),"navbtn"+(n===p?" active":""))));const oldPage=$("page"),freshPage=el("div");freshPage.id="page";oldPage.replaceWith(freshPage);return render();}
 function start(){ $("auth").hidden=true;$("shell").hidden=false;side();return navigate("Overview");}
 $("authToggle").onclick=()=>{register=!register;$("nameLabel").hidden=!register;$("authName").required=register;$("authSubmit").textContent=register?"Create account":"Sign in";$("authToggle").textContent=register?"Already have an account? Sign in":"New here? Create account";$("authError").textContent="";};
 $("authName").required=true;
 $("authForm").onsubmit=e=>{e.preventDefault();run(async()=>{const j=await api(register?"register":"login",{name:$("authName").value,email:$("email").value,password:$("password").value});user=j.user;$("password").value="";await start();});};
-$("logout").onclick=()=>run(async()=>{await api("logout",{});user=null;items=[];chatWith=null;learningLoaded=false;learningPrefs={};assistantHistory=[];calendarMonth=null;calendarSelected=null;$("shell").hidden=true;$("auth").hidden=false;});
+$("logout").onclick=()=>run(async()=>{await api("logout",{});user=null;items=[];chatWith=null;learningLoaded=false;learningPrefs={};assistantHistory=[];calendarDate=dateKey(new Date());calendarView="Month";calendarRegion="Kerala";calendarExams=null;calendarFilters={Personal:true,Holiday:true,Observance:true,Exam:true};$("shell").hidden=true;$("auth").hidden=false;});
 async function reloadItems(){items=(await api("entries")).entries;}
 async function render(){const p=$("page");
 if(page==="Overview"){await reloadItems();const hero=el("section",null,"hero");add(hero,el("div","YOUR STUDENT WORKSPACE","eyebrow"),el("h1","Welcome, "+user.name.split(" ")[0]+"."),el("p","Build a portfolio that shows your skills, projects and achievements."),actions(btn("Edit profile",()=>navigate("My profile")),btn("Explore students",()=>navigate("Explore"),"secondary")));p.append(hero);
@@ -34,7 +34,7 @@ const alerts=panel("Your reminders");const savedReminders=(await api("reminders"
 const now=dateKey(new Date());
 if(!savedReminders.length)alerts.append(empty("No reminders yet."));
 for(const x of savedReminders.slice(0,5))alerts.append(el("p",x.title+" · "+x.due+(x.due<=now?" · Due":"")));
-alerts.append(actions(btn("Open exam calendar",()=>navigate("Exam calendar"),"secondary")));p.append(alerts);
+alerts.append(actions(btn("Open exam calendar",()=>navigate("Calendar"),"secondary")));p.append(alerts);
 const quick=panel("Quick actions");add(quick,actions(btn("Add project",()=>{editing=null;return navigate("Projects");}),btn("Add certificate",()=>{editing=null;return navigate("Certificates");}),btn("Ask AI assistant",()=>navigate("AI assistant"),"secondary")));p.append(quick);return;}
 if(page==="My profile"){const c=panel("Profile details"),f=el("form");field(f,"Full name","name",user.name,"text",true);field(f,"Headline","headline",user.headline);field(f,"College or organization","college",user.college);field(f,"About","about",user.about,"textarea");field(f,"Skills (comma separated)","skills",user.skills);field(f,"GitHub URL","github",user.github,"url");field(f,"LinkedIn URL","linkedin",user.linkedin,"url");field(f,"Personal website","website",user.website,"url");const photo=field(f,"Profile photo (PNG, JPEG, WebP)","photo","","file");photo.accept="image/png,image/jpeg,image/webp";if(user.avatar){add(c,avatar(user));check(f,"Remove current photo","removePhoto",false);}
 add(f,el("h3","Privacy"));check(f,"Make portfolio public and visible in Explore","public",user.public);check(f,"Allow messages from other public profiles with chat enabled","chat",user.chat);add(f,el("small","Your profile starts private. Individual projects and certificates also need public visibility enabled."));
@@ -47,7 +47,7 @@ const list=panel("Your "+page.toLowerCase());const filtered=items.filter(x=>x.ki
 if(page==="Explore"){const c=panel("Discover public portfolios"),f=el("form");const search=field(f,"Search name or skill","q");const results=el("div");submit(f,"Search",()=>load(search.value));async function load(q=""){const j=await api("explore?q="+encodeURIComponent(q));results.replaceChildren();if(!j.users.length)results.append(empty("No public portfolios found."));const g=el("div",null,"grid");for(const u of j.users){const card=panel();add(card,avatar(u),el("h3",u.name),el("p",u.headline||"Student"),el("small",u.skills||""),actions(btn("View portfolio",()=>showPortfolio(u.id),"secondary")));if(user.public&&user.chat&&u.chat)card.append(btn("Message",()=>openChat(u)));g.append(card);}results.append(g);}add(c,f,results);p.append(c);await load();return;}
 if(page==="Messages"){const j=await api("messages");const c=panel("Conversations");if(!j.users.length)c.append(empty("Find a student in Explore to start a conversation. Both profiles must enable chat."));for(const u of j.users)c.append(btn(u.name,()=>openChat(u),"secondary"));p.append(c);if(chatWith)await chatPanel(chatWith);return;}
 if(page==="AI assistant"){await renderAssistant();return;}
-if(page==="Exam calendar"){await renderCalendar();return;}
+if(page==="Calendar"){await renderCalendar();return;}
 if(page==="Learning hub"){await renderLearning();return;}
 if(page==="News brief"){
  const c=panel("Daily headlines"),select=el("select"),list=el("div"),meta=await api("news-sources");

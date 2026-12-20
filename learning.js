@@ -83,7 +83,7 @@ async function renderLearning(){
   choice(section,"Exam",Object.keys(examList),exam,v=>change("exam",v));const e=examList[exam];
   add(section,el("h3",exam+" · Study areas"),el("small","These are subject areas. The official notice contains the full syllabus."));
   for(const a of e.areas)progress(section,"Exam|"+exam+"|"+a,a);
-  add(section,link("Official exam syllabus and notices",e.url),actions(btn("View exam calendar",()=>navigate("Exam calendar"),"secondary")));
+  add(section,link("Official exam syllabus and notices",e.url),actions(btn("View exam calendar",()=>navigate("Calendar"),"secondary")));
  }
  if(mode==="NPTEL courses")renderNptel(section);
  if(mode==="Internships")renderInternshipSearch(section);

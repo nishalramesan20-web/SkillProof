@@ -22,28 +22,41 @@ export async function nptelCourses(query=''){
 }
 export function aiAvailable(){return !!process.env.OPENAI_API_KEY;}
 export async function answerStudent(messages){
- const key=process.env.OPENAI_API_KEY;if(!key)throw Error('AI is not configured.');
- const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(90000),
-  headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-  body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-5.4',store:false,
-   instructions:'You are a helpful student assistant. Answer general questions and explain school, university, career and exam topics clearly. For current dates, courses or eligibility, search official sources and cite them. State uncertainty. Never invent dates, links or certificates. Keep responses age appropriate and protect personal information.',
-   tools:[{type:'web_search'}],max_tool_calls:3,max_output_tokens:1800,input:messages})});
- if(!r.ok)throw Error('AI service unavailable. Check the server configuration and API access.');
+ const key=process.env.OPENAI_API_KEY;if(!key)throw Error('GPT is not connected.');
+ const payload={model:process.env.OPENAI_MODEL||'gpt-5.4',store:false,
+  instructions:'You are a helpful, age-appropriate assistant for students. Answer the question directly and clearly, including general questions and study doubts. For predictions such as passing an exam, explain uncertainty and offer practical preparation steps. For current dates or news, use official sources when available. Never invent facts or links. Protect personal information.',
+  tools:[{type:'web_search'}],max_tool_calls:3,max_output_tokens:2200,input:messages};
+ const request=()=>fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(60000),
+  headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ let r;
+ try{r=await request();if(r.status===400){delete payload.tools;delete payload.max_tool_calls;r=await request();}}
+ catch{throw Error('Could not reach the GPT service. Please try again.');}
+ if(!r.ok){
+  if(r.status===401)throw Error('The OpenAI API key was rejected. Restart SkillProof with a valid key.');
+  if(r.status===429)throw Error('OpenAI rate or usage limit reached. Check API billing and try again later.');
+  throw Error('GPT could not answer. Check the API model and access, then try again.');
+ }
  const j=await r.json();let text='',sources=[];
  for(const item of j.output||[])if(item.type==='message')for(const c of item.content||[])if(c.type==='output_text'){
   text+=c.text+'\n';for(const a of c.annotations||[])if(a.type==='url_citation'&&/^https?:\/\//i.test(a.url||''))sources.push({title:a.title||a.url,url:a.url});
  }
- if(!text.trim())throw Error('The AI returned no answer. Try again.');
- return {text:text.trim(),sources:[...new Map(sources.map(s=>[s.url,s])).values()],mode:'AI'};
+ if(!text.trim())throw Error('GPT returned no answer. Please try again.');
+ return {text:text.trim(),sources:[...new Map(sources.map(s=>[s.url,s])).values()],mode:'GPT'};
 }
 export async function resourceAnswer(question){
  const q=question.toLowerCase(),links=examLinks.filter(([n])=>q.includes(n.toLowerCase().split(' ')[0])).map(([title,url])=>({title,url}));
+ if(/\b(pass|passing|fail|failed|marks|score)\b/.test(q)&&/\b(exam|exams|test|semester|neet|jee|nda|nptel|pass|passing|fail)\b/.test(q)){
+  return {mode:'Local help',text:'I can’t predict whether you will pass. Try a timed practice paper, compare your score with the pass mark, and revise the topics you miss. Tell me the exam, how many days are left and your recent practice score for a more useful plan. GPT answers need the API connection.',sources:links};
+ }
+ if(/\b(stress|anxious|nervous|worried)\b/.test(q)&&/\b(exam|test|study|studying)\b/.test(q)){
+  return {mode:'Local help',text:'Exam nerves are common. Start with one small topic, practice a few questions and take short breaks. Get enough sleep and talk to a trusted teacher or adult if the worry feels overwhelming. Connect GPT for a more personalized conversation.',sources:[]};
+ }
  let courses=[];
  if(/nptel|swayam|course|python|programming|machine learning|data science/i.test(q)){
   try{courses=await nptelCourses(question);}catch{}
  }
- let text='AI chat is not configured on this server. Here are matching official resources where available.';
- if(courses.length)text='Matching courses from the current NPTEL catalog. Open a course to check enrollment and certification details.';
+ let text='GPT is not connected yet, so I can’t generate a general answer. Start SkillProof again and choose the optional GPT setup to ask any subject question.';
+ if(courses.length)text='These courses match your search in the available NPTEL catalog. Open a course to check enrollment and certification details.';
  else if(links.length)text='Open the official exam site for its latest syllabus and notices.';
- return {mode:'Resource search',text,sources:[...courses.map(c=>({title:c.title+' · '+c.instructor,url:c.url})),...links,{title:'Browse NPTEL courses',url:'https://nptel.ac.in/courses'}]};
+ return {mode:'Resource search',text,sources:[...courses.map(c=>({title:c.title+' · '+c.instructor,url:c.url})),...links]};
 }
