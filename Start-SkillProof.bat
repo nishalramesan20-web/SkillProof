@@ -29,4 +29,3 @@ echo.
 echo If startup failed, extract the ZIP to a folder you can edit, such as Documents.
 echo Keep this window open while using SkillProof.
 pause
-

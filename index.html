@@ -8,7 +8,7 @@
 <nav id="nav" aria-label="Demo sections"></nav><section id="content" aria-live="polite"></section>
 <footer>This showcase uses fictional sample data. The full application includes a Node.js server and database.</footer></main>
 <script>
-const sections=["Overview","Portfolio","Projects","Certificates","Explore","Messages","Career guide","News brief","Learning hub"];
+const sections=["Overview","Portfolio","Projects","Certificates","Explore","Messages","AI assistant","News brief","Learning hub","Exam calendar"];
 const content=document.getElementById("content"),nav=document.getElementById("nav");
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function card(title,text){const n=node("article",undefined,"card");n.append(node("h3",title),node("p",text));return n;}
@@ -19,7 +19,7 @@ if(s==="Projects")content.append(card("Campus Planner","A responsive study plann
 if(s==="Certificates")content.append(card("Python Foundations","Sample certificate record · User-uploaded"),card("Web Development Basics","Sample certificate record · User-uploaded"));
 if(s==="Explore")content.append(card("Public student portfolios","Discover students who choose to share their work."),card("Alex Student","Python · React · Public profile"));
 if(s==="Messages")content.append(card("Student conversation","Alex: What did you use to build your project?"),card("You","I used React for the interface."),card("Chat privacy","Both students must enable public profiles and messaging."));
-if(s==="Career guide")content.append(card("Learning guide","Ask for a learning path, course suggestions or certificate guidance in the full app."),card("Course reminders","Save a date and official course link to revisit an opportunity."));
+if(s==="AI assistant")content.append(card("Student AI assistant","Ask general questions when an OpenAI API key is configured in the full app."),card("Course reminders","Save a date and official course link to revisit an opportunity."));
 if(s==="News brief")content.append(card("Daily headlines","The full app loads headlines from BBC, Indian Express, CNBC, Google News and Google News searches for 24 News, Reporter TV and Cricbuzz."));
 if(s==="Learning hub"){
  const c=card("Choose a learning path","The full app saves your choices and progress to your account.");

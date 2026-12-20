@@ -1,5 +1,8 @@
 import http from 'node:http';
 import {getNews,sources} from './news.mjs';
+import {catalog} from './student-catalog.mjs';
+import {examCalendar} from './exam-calendar.mjs';
+import {aiAvailable,answerStudent,resourceAnswer,nptelCourses} from './student-assistant.mjs';
 import {execFile} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto';
@@ -44,7 +47,7 @@ res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data
 const send=(o,s=200)=>{res.writeHead(s,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(o));};
 try{
 const u=new URL(req.url,'http://localhost'),p=u.pathname,m=req.method;
-if(!p.startsWith('/api/')){const f={'/':'app.html','/app.js':'app.js','/style.css':'style.css','/learning.js':'learning.js'}[p];if(!f||m!=='GET')return send({error:'Not found'},404);res.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8'});return res.end(readFileSync(path.join(root,f)));}
+if(!p.startsWith('/api/')){const f={'/':'app.html','/app.js':'app.js','/style.css':'style.css','/learning.js':'learning.js','/student-tools.js':'student-tools.js'}[p];if(!f||m!=='GET')return send({error:'Not found'},404);res.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/css; charset=utf-8'});return res.end(readFileSync(path.join(root,f)));}
 if(m!=='GET'){let origin;try{origin=new URL(req.headers.origin).host;}catch{fail(403,'Invalid origin.');}if(origin!==req.headers.host||req.headers['sec-fetch-site']==='cross-site')fail(403,'Invalid origin.');if(!req.headers['content-type']?.startsWith('application/json'))fail(415,'JSON required.');}
 const me=current(req);
 if(p==='/api/me'&&m==='GET')return send({user:me?own(me):null});
@@ -89,7 +92,7 @@ if(p==='/api/learning'&&m==='GET'){const row=q('SELECT preferences FROM learning
 if(p==='/api/learning'&&m==='POST'){
 const b=await body(req),json=JSON.stringify(b);
 if(json.length>32000)fail(400,'Learning preferences are too large.');
-const allowed=['mode','branch','sem','university','syllabusUrl','board','grade','subject','boardUrl','exam','internQuery','done','jobs','custom','courseName','courseTerm','courseUrl'];
+const allowed=['mode','branch','sem','university','syllabusUrl','board','grade','subject','boardUrl','exam','internQuery','done','jobs','custom','courseName','courseTerm','courseUrl','nptelQuery'];
 if(Object.keys(b).some(k=>!allowed.includes(k)))fail(400,'Invalid learning preferences.');
 for(const key of ['syllabusUrl','boardUrl','courseUrl'])if(b[key])b[key]=url(b[key]);
 if(b.jobs&&!Array.isArray(b.jobs))fail(400,'Invalid saved opportunities.');
@@ -106,8 +109,23 @@ return send({ok:true});
 if(/^\/api\/reminders\/\d+$/.test(p)&&m==='DELETE'){
 q('DELETE FROM reminders WHERE id=? AND uid=?').run(+p.split('/').pop(),me.id);return send({ok:true});
 }
-if(p==='/api/guide'&&m==='POST'){const b=await body(req),question=str(b.question,1000);if(!question)fail(400,'Ask a question.');const key=process.env.OPENAI_API_KEY;if(key){try{const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4o-mini',messages:[{role:'system',content:'You are a concise student career guide. Suggest safe learning resources. Distinguish free learning from paid exams. Never invent deadlines or credentials. Direct students to official sites. Avoid asking for personal data.'},{role:'user',content:question}],max_tokens:400}),signal:AbortSignal.timeout(20000)});if(!r.ok)throw 0;const j=await r.json();return send({answer:j.choices[0].message.content,mode:'AI'});}catch{return send({error:'AI service unavailable. Check API configuration.'},503);}}
-const t=question.toLowerCase(),topic=/python|data|machine|ai\b/.test(t)?'Python and data':/design|ui|ux/.test(t)?'Design':/web|react|javascript/.test(t)?'Web development':'Your career';return send({mode:'Local guide',answer:topic+' learning plan\n1. Explore beginner courses on NPTEL or freeCodeCamp.\n2. Complete a small project and add it to your portfolio.\n3. Check official course pages for enrollment and certificate fees. NPTEL exams may require payment.\nThis guide uses preset suggestions.'});}
+if(p==='/api/student-catalog'&&m==='GET')return send(catalog());
+if(p==='/api/exam-calendar'&&m==='GET')return send(await examCalendar());
+if(p==='/api/nptel'&&m==='GET'){
+ try{return send({courses:await nptelCourses(str(u.searchParams.get('q'),100))});}
+ catch{return send({error:'NPTEL is unavailable right now. Open its official catalog and try again later.'},503);}
+}
+if(p==='/api/assistant'&&m==='GET')return send({available:aiAvailable()});
+if(p==='/api/assistant'&&m==='POST'){
+ throttle('assistant:'+me.id,12,60000);
+ const b=await body(req);
+ if(!Array.isArray(b.messages)||b.messages.length<1||b.messages.length>12)fail(400,'Ask a question.');
+ const messages=b.messages.map(x=>({role:x?.role,content:str(x?.content,3000)}));
+ if(messages.some(x=>!['user','assistant'].includes(x.role)||!x.content)||messages.at(-1).role!=='user')fail(400,'Invalid conversation.');
+ if(!aiAvailable())return send(await resourceAnswer(messages.at(-1).content));
+ try{return send(await answerStudent(messages));}
+ catch{return send({error:'AI service unavailable. Check the server API configuration and try again.'},503);}
+}
 return send({error:'Not found'},404);
 }catch(e){if(!res.headersSent)send({error:e.status?e.message:'Something went wrong. Please try again.'},e.status||500);else res.end();}
 });

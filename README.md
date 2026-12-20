@@ -1,37 +1,37 @@
 # SkillProof
 
-Student portfolio and learning workspace.
+A student portfolio and learning workspace.
 
-## Run the full app on Windows
+## Open the full app on Windows
 
 1. Install Node.js 22.13 or newer.
-2. Download the repository ZIP and choose Extract All.
-3. Open the extracted folder and double-click Start-SkillProof.bat.
+2. Extract the entire ZIP to a folder such as Documents.
+3. Double-click Start-SkillProof.bat and keep its window open.
 4. Open http://localhost:3000 if the browser does not open automatically.
-5. Create an account or sign in. Keep the startup window open.
+5. Create an account or sign in.
 
-The GitHub Pages website is a static showcase with sample data. The full app needs the local server or a properly configured hosting service. Localhost links work only on the computer running the app.
+The full app runs on the computer hosting it. A GitHub Pages showcase is a separate static demo. Sharing the localhost address will not give other people access.
 
-## Features
+## Learning and exams
 
-- Profiles, projects, certificates, attachments, GitHub and LinkedIn links.
-- Private by default. Public portfolios appear in Explore. Messaging requires both profiles to opt in.
-- Learning hub with suggested BTech topics for semesters 1–8 across several branches, school revision for classes 10–12, CBSE and selected state boards, and competitive exam resources including JEE, NEET, NDA and state exams.
-- Other course and custom topic options let students enter their own syllabus. Progress is saved to their account.
-- Internship searches open Unstop, Google Careers, Internshala and LinkedIn. Students can save listings and deadline reminders.
-- News brief loads recent headlines from BBC, Indian Express, CNBC, Google News and Google News searches for 24 News, Reporter TV and Cricbuzz.
-- Career guide uses preset suggestions unless an OpenAI API key is configured.
+- Learning hub shows published KTU 2024 subject lists for CSE, ECE, EEE, Mechanical and Civil, with semester selection and links to syllabus PDFs. Some first-year slots vary by college. Electives are marked.
+- School mode includes selected CBSE subject units for classes 10–12 and Kerala class 10 part-two chapters. Other boards and classes link to their published resources where chapter lists are unavailable.
+- Competitive exams show study areas and official links. NPTEL search reads the available online catalog. Internship searches open provider websites.
+- Exam calendar checks UPSC notifications and the NTA calendar notice when online. NTA dates shown are proposed dates from the linked 26 October 2026 notice. If a newer notice is found, those older dates are hidden. Other exam portals are linked for checking notices. Some dates are unavailable until the organizers publish them.
+- Personal reminders and study progress are saved to the signed-in account. Reminders appear when you visit. Background or phone notifications are not included.
 
-## Limits and sources
+## AI assistant
 
-Study topics are illustrative. Exact subjects and semester order depend on the university, regulation, board and stream. Use the official links and add topics from your own syllabus. Internship searches open provider pages and do not automatically import listings. Reminders appear inside the app when visited. Phone push notifications are not included. News needs internet access and feeds may be unavailable. Headlines link to their sources.
+The assistant needs an OpenAI API key on the server to generate answers. Without one, it searches official resources for supported topics. It cannot answer arbitrary questions in that mode.
 
-Check publisher terms and obtain any required permissions before public or commercial news redistribution. Google News results for selected publishers link through Google News.
+Set OPENAI_API_KEY in the environment before starting the server. Keep the key private and never add it to GitHub or browser code. OPENAI_MODEL can override the default model. API requests can incur charges. Questions are sent to OpenAI when AI is enabled. Answers can be mistaken, so check important dates against official notices.
 
-## Development
+## Other features
 
-Run node server.mjs to start and node test.mjs to run isolated tests. No npm installation is needed. Account data is stored in data/skillproof.db. Keep it private and back it up. Never commit databases or API keys.
+Profiles, projects, certificates, GitHub and LinkedIn links, public portfolio discovery, messaging with opt-in privacy controls, and news feeds. News and live resource searches need internet access.
 
-Optional OPENAI_API_KEY and OPENAI_MODEL enable the AI guide. Requests may incur charges and questions go to OpenAI when configured. HOST, PORT, SKILLPROOF_DATA_DIR and SECURE_COOKIE are also supported.
+## Development and hosting
 
-Public hosting requires HTTPS, secure cookies, persistent protected storage, backups, moderation and a security review. Email verification and password recovery are not included. Configure the reverse proxy to preserve the original Host header.
+Run node server.mjs to start and node test.mjs to run isolated tests. Account data is stored in data/skillproof.db. Keep it private and back it up. Never commit databases or API keys.
+
+Public hosting needs HTTPS, secure cookies, persistent protected storage, backups, moderation and a security review. Email verification and password recovery are not included. Review publisher terms before redistributing news.

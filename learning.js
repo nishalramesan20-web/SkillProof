@@ -1,145 +1,107 @@
 "use strict";
-// Illustrative plans. Official university and board documents take precedence.
-const studyBranches={
- "Computer Science / IT":[["Programming","Discrete mathematics"],["Data structures","Digital systems"],["Algorithms","Computer architecture"],["Operating systems","Database systems"],["Computer networks","Software engineering"],["Theory of computation","Security basics"],["Distributed systems","Electives"],["Capstone project","Professional practice"]],
- "Electronics & Communication":[["Circuit fundamentals","Engineering mathematics"],["Electronic devices","Digital logic"],["Signals and systems","Network analysis"],["Analog circuits","Microcontrollers"],["Communication systems","Control systems"],["Digital communication","Embedded systems"],["VLSI fundamentals","Electives"],["Capstone project","Professional practice"]],
- "Electrical Engineering":[["Circuit fundamentals","Engineering mathematics"],["Electrical measurements","Engineering graphics"],["Electrical machines","Network analysis"],["Power systems","Control systems"],["Power electronics","Machines and drives"],["Protection systems","Renewable energy"],["Smart grids","Electives"],["Capstone project","Professional practice"]],
- "Mechanical Engineering":[["Engineering mechanics","Mathematics"],["Engineering drawing","Materials science"],["Thermodynamics","Manufacturing processes"],["Fluid mechanics","Strength of materials"],["Machine design","Heat transfer"],["CAD and simulation","Dynamics"],["Industrial engineering","Electives"],["Capstone project","Professional practice"]],
- "Civil Engineering":[["Engineering mechanics","Engineering mathematics"],["Engineering drawing","Materials"],["Surveying","Strength of materials"],["Structural analysis","Fluid mechanics"],["Concrete structures","Geotechnical engineering"],["Transportation engineering","Environmental engineering"],["Construction management","Electives"],["Capstone project","Professional practice"]],
- "Chemical Engineering":[["Engineering mathematics","Chemistry"],["Material balances","Engineering graphics"],["Fluid flow","Chemical thermodynamics"],["Heat transfer","Mass transfer"],["Reaction engineering","Process calculations"],["Process control","Separation processes"],["Process design","Electives"],["Capstone project","Professional practice"]],
- "Other branch":[["Mathematics","Engineering foundations"],["Communication","Basic sciences"],["Core branch subjects","Laboratory practice"],["Core branch subjects","Laboratory practice"],["Advanced core topics","Mini project"],["Applied topics","Electives"],["Specialization","Project planning"],["Capstone project","Professional practice"]]
+let learningPrefs={},learningLoaded=false,studentCatalog=null;
+async function loadLearning(){
+ if(!learningLoaded){learningPrefs=(await api("learning")).preferences||{};learningLoaded=true;}
+ if(!studentCatalog)studentCatalog=await api("student-catalog");
+}
+async function saveLearning(){await api("learning",learningPrefs);}
+function choice(parent,label,options,selected,change){
+ const l=el("label",label),s=el("select");
+ for(const v of options){const o=el("option",v);o.value=v;s.append(o);}
+ if(options.includes(selected))s.value=selected;
+ l.append(s);parent.append(l);s.onchange=()=>run(async()=>{await change(s.value);});return s;
+}
+function progress(parent,key,label){
+ const l=el("label",null,"check"),c=el("input");c.type="checkbox";
+ const done=learningPrefs.done||{};learningPrefs.done=done;c.checked=!!done[key];
+ c.onchange=()=>run(async()=>{if(c.checked)done[key]=true;else delete done[key];await saveLearning();});
+ add(l,c,el("span",label));parent.append(l);
+}
+const examList={
+ "JEE Main":{url:"https://jeemain.nta.nic.in/syllabus/",areas:["Physics","Chemistry","Mathematics"]},
+ "JEE Advanced":{url:"https://jeeadv.ac.in/",areas:["Physics","Chemistry","Mathematics"]},
+ "NEET UG":{url:"https://neet.nta.nic.in/",areas:["Physics","Chemistry","Biology"]},
+ "NDA / NA":{url:"https://www.upsc.gov.in/exam-notification/",areas:["Mathematics","English","General Knowledge"]},
+ "KEAM":{url:"https://cee.kerala.gov.in/KEAM/",areas:["Physics","Chemistry","Mathematics"]},
+ "KCET":{url:"https://cetonline.karnataka.gov.in/kea/",areas:["Physics","Chemistry","Mathematics"]},
+ "MHT CET":{url:"https://cetcell.mahacet.org/",areas:["Physics","Chemistry","Mathematics / Biology"]},
+ "CUET UG":{url:"https://cuet.nta.nic.in/",areas:["Languages","Domain subjects","General aptitude"]},
+ "UPSC":{url:"https://www.upsc.gov.in/exam-notification/",areas:["General Studies","CSAT","Optional subject for Mains"]},
+ "SSC":{url:"https://ssc.gov.in/",areas:["Quantitative aptitude","Reasoning","English","General awareness"]},
+ "Banking":{url:"https://www.ibps.in/",areas:["Quantitative aptitude","Reasoning","English","Banking awareness"]},
+ "Kerala PSC":{url:"https://www.keralapsc.gov.in/",areas:["General knowledge","Current affairs","Aptitude","Language"]}
 };
-const boardLinks={
- "CBSE":"https://cbseacademic.nic.in/curriculum_2027.html",
- "Kerala state":"https://scert.kerala.gov.in/",
- "Tamil Nadu state":"https://textbookcorp.tn.gov.in/textbook1.php",
- "Karnataka state":"https://textbooks.karnataka.gov.in/textbooks/en",
- "Maharashtra state":"https://www.mahahsscboard.in/",
- "Other state":""
-};
-const schoolTopics={
- "Mathematics":["Numbers and algebra","Functions and graphs","Geometry and measurement","Probability and statistics"],
- "Physics":["Motion and forces","Energy and waves","Electricity","Light and optics"],
- "Chemistry":["Matter and atomic structure","Chemical reactions","Bonding","Organic chemistry basics"],
- "Biology":["Cells and life processes","Human biology","Genetics","Ecology"],
- "Science":["Physical science","Chemistry basics","Life science","Scientific investigations"],
- "Computer Science":["Programming basics","Data representation","Networks","Databases"],
- "Social Science":["History","Geography","Civics","Economics"],
- "Accountancy":["Accounting principles","Financial statements","Journal and ledger","Analysis"],
- "Economics":["Microeconomics","Macroeconomics","Statistics","Economic development"],
- "English":["Reading comprehension","Writing","Grammar","Literature"]
-};
-const exams={
- "JEE Main":{url:"https://jeemain.nta.nic.in/",topics:["Physics","Chemistry","Mathematics"]},
- "JEE Advanced":{url:"https://jeeadv.ac.in/",topics:["Physics","Chemistry","Mathematics"]},
- "NEET UG":{url:"https://neet.nta.nic.in/",topics:["Physics","Chemistry","Biology"]},
- "NDA / NA":{url:"https://upsc.gov.in/examinations/active-examinations",topics:["Mathematics","English","General ability","Current affairs"]},
- "KEAM":{url:"https://cee.kerala.gov.in/",topics:["Mathematics","Physics","Chemistry"]},
- "KCET":{url:"https://cetonline.karnataka.gov.in/kea/",topics:["Mathematics","Physics","Chemistry"]},
- "MHT CET":{url:"https://cetcell.mahacet.org/",topics:["Mathematics","Physics","Chemistry"]},
- "CUET UG":{url:"https://cuet.nta.nic.in/",topics:["Language","Domain subjects","General aptitude"]},
- "UPSC":{url:"https://upsc.gov.in/",topics:["Current affairs","General studies","Aptitude"]},
- "SSC":{url:"https://ssc.gov.in/",topics:["Quantitative aptitude","Reasoning","English","General awareness"]},
- "Banking":{url:"https://www.ibps.in/",topics:["Quantitative aptitude","Reasoning","English","Banking awareness"]},
- "State PSC (Kerala)":{url:"https://www.keralapsc.gov.in/",topics:["General knowledge","Current affairs","Aptitude","Language"]}
-};
-const internships={
+const internshipLinks={
  "Unstop":q=>"https://www.google.com/search?q="+encodeURIComponent("site:unstop.com/internships "+q),
  "Google Careers":q=>"https://www.google.com/about/careers/applications/jobs/results/?q="+encodeURIComponent(q+" intern")+"&target_level=INTERN_AND_APPRENTICE",
  "Internshala":q=>"https://www.google.com/search?q="+encodeURIComponent("site:internshala.com/internships "+q),
  "LinkedIn":q=>"https://www.linkedin.com/jobs/search/?keywords="+encodeURIComponent(q)+"&f_JT=I"
 };
-let learningPrefs={}, learningLoaded=false;
-async function loadLearning(){if(!learningLoaded){learningPrefs=(await api("learning")).preferences||{};learningLoaded=true;}}
-async function saveLearning(){await api("learning",learningPrefs);}
-function choice(parent,label,options,selected,change){
- const l=el("label",label),s=el("select");for(const v of options){const o=el("option",v);o.value=v;s.append(o);}if(options.includes(selected))s.value=selected;
- l.append(s);parent.append(l);s.onchange=()=>run(async()=>{await change(s.value);});return s;
-}
-function checklist(parent,key,topics){
- const done=learningPrefs.done||{};learningPrefs.done=done;
- for(const t of topics){const l=el("label",null,"check"),c=el("input");c.type="checkbox";const k=key+"|"+t;c.checked=!!done[k];c.onchange=()=>run(async()=>{if(c.checked)done[k]=true;else delete done[k];await saveLearning();});add(l,c,el("span",t));parent.append(l);}
-}
 async function renderLearning(){
  await loadLearning();const p=$("page");p.replaceChildren();
- const c=panel("Learning hub");add(c,el("p","Choose your path to see study topics and official resources. Topic lists are suggested plans. Check your institution's current syllabus."));p.append(c);
- const mode=learningPrefs.mode||"BTech";choice(c,"Learning path",["BTech","School","Other course","Competitive exams","Internships"],mode,async v=>{learningPrefs.mode=v;await saveLearning();await renderLearning();});
- const section=panel();p.append(section);
+ const top=panel("Syllabus library"),section=panel();p.append(top,section);
+ add(top,el("p","Choose your course to see published subjects and units. Tick items as you study."));
+ const mode=["BTech","School","Competitive exams","NPTEL courses","Internships","Other courses"].includes(learningPrefs.mode)?learningPrefs.mode:"BTech";
+ const change=async(k,v)=>{learningPrefs[k]=v;await saveLearning();await renderLearning();};
+ choice(top,"Learning path",["BTech","School","Competitive exams","NPTEL courses","Internships","Other courses"],mode,v=>change("mode",v));
  if(mode==="BTech"){
-  const branch=learningPrefs.branch||Object.keys(studyBranches)[0],sem=String(learningPrefs.sem||1);
-  choice(section,"Branch",Object.keys(studyBranches),branch,async v=>{learningPrefs.branch=v;await saveLearning();await renderLearning();});
-  choice(section,"Semester",["1","2","3","4","5","6","7","8"],sem,async v=>{learningPrefs.sem=v;await saveLearning();await renderLearning();});
-  const uni=el("form");field(uni,"University / regulation (optional)","university",learningPrefs.university);field(uni,"Official syllabus URL (optional)","syllabusUrl",learningPrefs.syllabusUrl,"url");
-  submit(uni,"Save university details",async d=>{learningPrefs.university=d.get("university");learningPrefs.syllabusUrl=d.get("syllabusUrl");await saveLearning();notice("Saved.");});section.append(uni);
-  add(section,el("h3","Suggested topics · Semester "+sem));checklist(section,"BTech|"+branch+"|"+sem,studyBranches[branch]?.[Number(sem)-1]||[]);
-  section.append(el("p","Semester placement varies by university and regulation. Use the official syllabus for exact subjects."));
-  if(learningPrefs.syllabusUrl)section.append(link("Your syllabus",learningPrefs.syllabusUrl),el("br"));
-  section.append(link("KTU portal","https://ktu.edu.in/"));
-  customTopics(section,"BTech|"+branch+"|"+sem);
+  const branches=studentCatalog.branches,branch=branches.find(b=>b.id===learningPrefs.branch)||branches[0],sem=Number(learningPrefs.sem)||1;
+  add(section,el("h3","KTU · 2024 scheme"),el("small","APJ Abdul Kalam Technological University. Electives and first-year slots can vary."));
+  choice(section,"Branch",branches.map(b=>b.name),branch.name,v=>change("branch",branches.find(b=>b.name===v).id));
+  choice(section,"Semester",["1","2","3","4","5","6","7","8"],String(sem),v=>change("sem",v));
+  let courses=[];
+  if(sem<=2){
+   const f=studentCatalog.firstYear,year=f.byBranch[branch.id][sem-1];
+   courses=year.courses;
+   add(section,el("small","Physics and Chemistry share a slot. Health and Wellness and Life Skills share another slot. Your college determines which is taken in each semester. Digital 101 may be completed in either semester."),
+    link("First-year syllabus PDF",year.url),el("br"),link("Curriculum and slot table",f.curriculum));
+  }else courses=(studentCatalog.ktu[branch.id]||[]).filter(x=>x.sem===sem);
+  add(section,el("h3",sem<=2?"Semester "+sem+" subjects and shared slots":"Semester "+sem+" subjects"));
+  for(const c of courses){const row=el("div",null,"entry");progress(row,"KTU24|"+branch.id+"|"+sem+"|"+(c.code||c.title),[c.code,c.title,c.elective?"Elective":""].filter(Boolean).join(" · "));row.append(link(c.page?"Open syllabus · PDF page "+c.page:"Open syllabus PDF",c.url+(c.page?"#page="+c.page:"")));section.append(row);}
+  section.append(link("Other schemes and university resources","https://ktu.edu.in/academics/scheme"));
  }
  if(mode==="School"){
-  const board=learningPrefs.board||"CBSE",grade=learningPrefs.grade||"10",subject=learningPrefs.subject||"Mathematics";
-  choice(section,"Board",Object.keys(boardLinks),board,async v=>{learningPrefs.board=v;await saveLearning();await renderLearning();});
-  choice(section,"Class",["10","11","12"],grade,async v=>{learningPrefs.grade=v;await saveLearning();await renderLearning();});
-  choice(section,"Subject",Object.keys(schoolTopics),subject,async v=>{learningPrefs.subject=v;await saveLearning();await renderLearning();});
-  add(section,el("h3",subject+" · Class "+grade),el("small","Suggested revision topics. Exact chapters depend on board, class and stream."));
-  checklist(section,"School|"+board+"|"+grade+"|"+subject,schoolTopics[subject]);
-  customTopics(section,"School|"+board+"|"+grade+"|"+subject);
-  if(boardLinks[board])section.append(link("Official board resources",boardLinks[board]));
-  else {const f=el("form");field(f,"Official state board syllabus URL","boardUrl",learningPrefs.boardUrl,"url",true);submit(f,"Save board link",async d=>{learningPrefs.boardUrl=d.get("boardUrl");await saveLearning();notice("Saved.");});section.append(f);if(learningPrefs.boardUrl)section.append(link("Your board resources",learningPrefs.boardUrl));}
- }
- if(mode==="Other course"){
-  const f=el("form");
-  field(f,"Course name","courseName",learningPrefs.courseName||"","text",true).maxLength=80;
-  field(f,"Semester / year","courseTerm",learningPrefs.courseTerm||"","text",true).maxLength=40;
-  field(f,"Official syllabus URL","courseUrl",learningPrefs.courseUrl||"","url");
-  submit(f,"Save course details",async d=>{for(const k of ["courseName","courseTerm","courseUrl"])learningPrefs[k]=d.get(k);await saveLearning();await renderLearning();notice("Saved.");});
-  section.append(f);
-  if(learningPrefs.courseUrl)section.append(link("Official syllabus",learningPrefs.courseUrl));
-  if(learningPrefs.courseName&&learningPrefs.courseTerm)customTopics(section,"Course|"+learningPrefs.courseName+"|"+learningPrefs.courseTerm);
+  const boards=["CBSE","Kerala","Tamil Nadu","Karnataka","Maharashtra","Other state"],board=boards.includes(learningPrefs.board)?learningPrefs.board:"CBSE",grade=["10","11","12"].includes(learningPrefs.grade)?learningPrefs.grade:"10";
+  choice(section,"Board",boards,board,v=>change("board",v));choice(section,"Class",["10","11","12"],grade,v=>change("grade",v));
+  const subjects=studentCatalog.school[board]?.[grade]||{};
+  if(Object.keys(subjects).length){
+   const subject=Object.hasOwn(subjects,learningPrefs.subject)?learningPrefs.subject:Object.keys(subjects)[0];
+   choice(section,"Subject",Object.keys(subjects),subject,v=>change("subject",v));
+   const data=subjects[subject];add(section,el("h3",subject+" · Class "+grade));
+   if(data.note)section.append(el("small",data.note));
+   for(const topic of data.units)progress(section,"School|"+board+"|"+grade+"|"+subject+"|"+topic,topic);
+   section.append(link("Published syllabus / textbook",data.url));
+  }else{
+   section.append(el("p","A chapter index is not available here for this board and class. Open the board’s published textbooks below."));
+  }
+  if(board==="Kerala"){section.append(el("br"),link(grade==="11"?"SCERT Plus One textbooks":grade==="10"?"SCERT revised Class 10 textbooks":"SCERT higher secondary textbooks",grade==="11"?"https://scert.kerala.gov.in/hss-2026/":grade==="10"?"https://scert.kerala.gov.in/10thp2/":"https://scert.kerala.gov.in/?Itemid=104&catid=38%3Aresources&id=126%3Ahighersecondarytextbook1&option=com_content&view=article"));}
+  else if(board==="CBSE")section.append(el("br"),link("All CBSE subjects and current curriculum","https://cbseacademic.nic.in/curriculum_2027.html"));
+  else section.append(el("br"),link("Board resources",studentCatalog.stateLinks[board]));
  }
  if(mode==="Competitive exams"){
-  const exam=learningPrefs.exam||"JEE Main";choice(section,"Exam",Object.keys(exams),exam,async v=>{learningPrefs.exam=v;await saveLearning();await renderLearning();});
-  customTopics(section,"Exam|"+exam);
-  const e=exams[exam];add(section,el("h3","Study areas"),checklistContainer("Exam|"+exam,e.topics),link("Official exam website",e.url),el("p","Check the current official notice for eligibility, syllabus and dates."));
-  const f=el("form");field(f,"Remind me on","due","","date",true);submit(f,"Save exam reminder",async d=>{await api("reminders",{title:exam,url:e.url,due:d.get("due")});notice("Reminder saved in Career guide.");});section.append(f);
+  const exam=Object.hasOwn(examList,learningPrefs.exam)?learningPrefs.exam:"JEE Main";
+  choice(section,"Exam",Object.keys(examList),exam,v=>change("exam",v));const e=examList[exam];
+  add(section,el("h3",exam+" · Study areas"),el("small","These are subject areas. The official notice contains the full syllabus."));
+  for(const a of e.areas)progress(section,"Exam|"+exam+"|"+a,a);
+  add(section,link("Official exam syllabus and notices",e.url),actions(btn("View exam calendar",()=>navigate("Exam calendar"),"secondary")));
  }
- if(mode==="Internships")renderInternships(section);
+ if(mode==="NPTEL courses")renderNptel(section);
+ if(mode==="Internships")renderInternshipSearch(section);
+ if(mode==="Other courses")add(section,el("p","Browse published course resources."),link("NPTEL course catalog","https://nptel.ac.in/courses"),el("br"),link("SWAYAM","https://swayam.gov.in/"),el("br"),link("University grants commission","https://www.ugc.gov.in/"),el("br"),link("KTU schemes","https://ktu.edu.in/academics/scheme"));
 }
-function checklistContainer(key,topics){const c=el("div");checklist(c,key,topics);return c;}
-function renderInternships(section){
+function renderNptel(section){
+ const f=el("form"),results=el("div");field(f,"Search NPTEL courses","query",learningPrefs.nptelQuery||"","text");
+ async function search(q){results.replaceChildren(empty("Searching NPTEL…"));try{
+  const j=await api("nptel?q="+encodeURIComponent(q));results.replaceChildren();
+  for(const c of j.courses){const row=el("div",null,"entry");add(row,link(c.title,c.url),el("small",c.instructor));results.append(row);}
+  if(!j.courses.length)results.append(empty("No match in the available catalog. Try a shorter topic."));
+ }catch(e){results.replaceChildren(empty(e.message));}results.append(link("Browse NPTEL directly","https://nptel.ac.in/courses"));}
+ submit(f,"Search courses",async d=>{const q=d.get("query");learningPrefs.nptelQuery=q;await saveLearning();await search(q);});
+ add(section,el("h3","NPTEL course search"),f,results);run(()=>search(learningPrefs.nptelQuery||""));
+}
+function renderInternshipSearch(section){
  const f=el("form"),q=field(f,"Role or skill","query",learningPrefs.internQuery||"Software developer","text",true),results=el("div");
- function showLinks(){results.replaceChildren();for(const [name,make] of Object.entries(internships)){const c=el("div",null,"entry");add(c,link("Search "+name,make(q.value.trim()||"student")),el("small","Opens the provider's search. Check eligibility and deadlines there."));results.append(c);}}
- submit(f,"Find opportunities",async()=>{learningPrefs.internQuery=q.value;await saveLearning();showLinks();});add(section,el("h3","Search internship providers"),f,results);showLinks();
- const tracker=panel("Saved opportunities"),form=el("form"),list=el("div");
- field(form,"Role / company","title","","text",true);field(form,"Listing URL","url","","url",true);field(form,"Application deadline (optional)","due","","date");
- function draw(){list.replaceChildren();for(const [i,x] of (learningPrefs.jobs||[]).entries()){const r=el("div",null,"entry");add(r,el("strong",x.title),link("Open listing",x.url),el("small",x.due||"No deadline saved"),actions(btn("Remove",async()=>{if(confirm("Remove this saved opportunity?")){learningPrefs.jobs.splice(i,1);await saveLearning();draw();}},"secondary")));if(x.due)r.append(btn("Set reminder",async()=>{await api("reminders",x);notice("Reminder saved.");},"secondary"));list.append(r);}}
- submit(form,"Save opportunity",async d=>{const item=Object.fromEntries(d);const u=new URL(item.url);if(!["https:","http:"].includes(u.protocol))throw Error("Use an http or https URL.");learningPrefs.jobs=[...(learningPrefs.jobs||[]),item].slice(0,100);await saveLearning();form.reset();draw();notice("Saved.");});
- add(tracker,el("small","Save a listing after checking it with the provider. Never pay a recruiter to apply."),form,list);section.append(tracker);draw();
-}
-
-
-function customTopics(parent,key){
- const box=el("div"),form=el("form");
- function draw(){
-  box.replaceChildren();
-  const topics=learningPrefs.custom?.[key]||[];
-  checklist(box,"Custom|"+key,topics);
-  topics.forEach((topic,i)=>box.append(btn("Remove "+topic,async()=>{
-   if(!confirm("Remove this topic?"))return;
-   learningPrefs.custom[key].splice(i,1);
-   if(learningPrefs.done)delete learningPrefs.done["Custom|"+key+"|"+topic];
-   await saveLearning();draw();
-  },"secondary")));
- }
- field(form,"Add a subject or chapter from your syllabus","topic","","text",true).maxLength=100;
- submit(form,"Add topic",async d=>{
-  const topic=String(d.get("topic")).trim();if(!topic)return;
-  learningPrefs.custom=learningPrefs.custom||{};
-  const topics=learningPrefs.custom[key]||[];
-  if(topics.includes(topic))throw Error("This topic is already saved.");
-  if(topics.length>=30)throw Error("This section can hold 30 topics.");
-  learningPrefs.custom[key]=[...topics,topic];await saveLearning();form.reset();draw();
- });
- add(parent,el("h3","Your syllabus topics"),form,box);draw();
+ function draw(){results.replaceChildren();for(const [n,make] of Object.entries(internshipLinks))results.append(link("Search "+n,make(q.value)),el("br"));}
+ submit(f,"Find opportunities",async()=>{learningPrefs.internQuery=q.value;await saveLearning();draw();});
+ add(section,el("h3","Internship searches"),f,results,el("small","Check deadlines and eligibility on the provider website."));draw();
 }
