@@ -1,0 +1,9 @@
+data
+local-ai
+.env
+.env.*
+*.db
+*.db-*
+.git
+tests
+*.zip
