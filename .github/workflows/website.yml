@@ -25,5 +25,13 @@ jobs:
       - name: Check application
         working-directory: website
         run: npm run check
+      - name: Check hosted database adapter with local libSQL
+        working-directory: website
+        env:
+          NODE_ENV: test
+          SKILLPROOF_TEST_LIBSQL: '1'
+        run: |
+          npm ci
+          npm run check
       - name: Build website container
         run: docker build -t skillproof-website ./website
