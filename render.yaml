@@ -3,14 +3,14 @@ services:
     name: skillproof-studio
     runtime: docker
     rootDir: website
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: skillproof-data
-      mountPath: /app/data
-      sizeGB: 1
     envVars:
-      - key: OPENAI_API_KEY
+      - key: SKILLPROOF_REMOTE_REQUIRED
+        value: "1"
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
         sync: false
       - key: SKILLPROOF_AI_DAILY_LIMIT
         value: "20"
