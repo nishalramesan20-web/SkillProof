@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: skillproof-studio
+    runtime: docker
+    rootDir: website
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: skillproof-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: SKILLPROOF_AI_DAILY_LIMIT
+        value: "20"

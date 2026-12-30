@@ -1,0 +1,12 @@
+{
+  "name": "skillproof-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node launch.mjs",
+    "check": "node tests/smoke.mjs && node tests/studio.mjs && node tests/cloud-ai.mjs && node tests/pwa.mjs"
+  }
+}

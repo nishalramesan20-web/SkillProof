@@ -1,0 +1,315 @@
+{
+  "CBSE": {
+    "10": {
+      "Mathematics": {
+        "units": [
+          "Number Systems",
+          "Algebra",
+          "Coordinate Geometry",
+          "Geometry",
+          "Trigonometry",
+          "Mensuration",
+          "Statistics and Probability"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf"
+      },
+      "Science": {
+        "units": [
+          "Chemical Substances: Nature and Behaviour",
+          "World of Living",
+          "Natural Phenomena",
+          "Effects of Current",
+          "Natural Resources"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Science_SecP1_2026-27.pdf"
+      },
+      "Social Science": {
+        "units": [
+          "The Rise of Nationalism in Europe",
+          "Nationalism in India",
+          "The Making of a Global World",
+          "The Age of Industrialisation",
+          "Print Culture and the Modern World",
+          "Resources and Development",
+          "Forest and Wildlife Resources",
+          "Water Resources",
+          "Agriculture",
+          "Minerals and Energy Resources",
+          "Manufacturing Industries",
+          "Lifelines of National Economy",
+          "Power Sharing",
+          "Federalism",
+          "Democracy and Diversity",
+          "Gender, Religion and Caste",
+          "Political Parties",
+          "Outcomes of Democracy",
+          "Development",
+          "Sectors of the Indian Economy",
+          "Money and Credit",
+          "Globalisation and the Indian Economy",
+          "Consumer Rights"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1X_2026-27.pdf"
+      },
+      "Computer Applications": {
+        "units": [
+          "Networking",
+          "HTML",
+          "Cyber Ethics",
+          "Practicals"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Computer_Applications_SecP1X_2026-27.pdf"
+      },
+      "English Language and Literature": {
+        "units": [
+          "Reading Comprehension",
+          "Writing Skills and Grammar",
+          "Language through Literature"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/English_LL_SecP1_2026-27.pdf"
+      }
+    },
+    "11": {
+      "Mathematics": {
+        "units": [
+          "Sets and Functions",
+          "Algebra",
+          "Coordinate Geometry",
+          "Calculus",
+          "Statistics and Probability"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Maths_SecP2_2026-27.pdf"
+      },
+      "Physics": {
+        "units": [
+          "Physical World and Measurement",
+          "Kinematics",
+          "Laws of Motion",
+          "Work, Energy and Power",
+          "Motion of System of Particles and Rigid Body",
+          "Gravitation",
+          "Properties of Bulk Matter",
+          "Thermodynamics",
+          "Kinetic Theory",
+          "Oscillations and Waves"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Physics_SecP2_2026-27.pdf"
+      },
+      "Chemistry": {
+        "units": [
+          "Some Basic Concepts of Chemistry",
+          "Structure of Atom",
+          "Classification of Elements and Periodicity",
+          "Chemical Bonding and Molecular Structure",
+          "Thermodynamics",
+          "Equilibrium",
+          "Redox Reactions",
+          "Organic Chemistry",
+          "Hydrocarbons"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Chemistry_SecP2_2026-27.pdf"
+      },
+      "Biology": {
+        "units": [
+          "Diversity of Living Organisms",
+          "Structural Organization in Plants and Animals",
+          "Cell: Structure and Function",
+          "Plant Physiology",
+          "Human Physiology"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Biology_SecP2_2026-27.pdf"
+      },
+      "Computer Science": {
+        "units": [
+          "Computer Systems and Organisation",
+          "Computational Thinking and Programming I",
+          "Society, Law and Ethics"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Computer_Science_SecP2_2026-27.pdf"
+      },
+      "Accountancy": {
+        "units": [
+          "Theoretical Framework",
+          "Accounting Process",
+          "Financial Statements of Sole Proprietorship"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Accountancy_SecP2_2026-27.pdf"
+      },
+      "Economics": {
+        "units": [
+          "Introduction to Statistics",
+          "Collection, Organisation and Presentation of Data",
+          "Statistical Tools and Interpretation",
+          "Introduction to Microeconomics",
+          "Consumer’s Equilibrium and Demand",
+          "Producer Behaviour and Supply",
+          "Perfect Competition and Price Determination"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Economics_SecP2_2026-27.pdf"
+      },
+      "English Core": {
+        "units": [
+          "Reading Skills",
+          "Grammar",
+          "Creative Writing",
+          "Literature and Long Reading Text"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/English_core_SecP2_2026-27.pdf"
+      }
+    },
+    "12": {
+      "Mathematics": {
+        "units": [
+          "Relations and Functions",
+          "Algebra",
+          "Calculus",
+          "Vectors and Three-dimensional Geometry",
+          "Linear Programming",
+          "Probability"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Maths_SecP2_2026-27.pdf"
+      },
+      "Physics": {
+        "units": [
+          "Electrostatics",
+          "Current Electricity",
+          "Magnetic Effects of Current and Magnetism",
+          "Electromagnetic Induction and Alternating Currents",
+          "Electromagnetic Waves",
+          "Optics",
+          "Dual Nature of Radiation and Matter",
+          "Atoms and Nuclei",
+          "Electronic Devices"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Physics_SecP2_2026-27.pdf"
+      },
+      "Chemistry": {
+        "units": [
+          "Solutions",
+          "Electrochemistry",
+          "Chemical Kinetics",
+          "d and f Block Elements",
+          "Coordination Compounds",
+          "Haloalkanes and Haloarenes",
+          "Alcohols, Phenols and Ethers",
+          "Aldehydes, Ketones and Carboxylic Acids",
+          "Amines",
+          "Biomolecules"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Chemistry_SecP2_2026-27.pdf"
+      },
+      "Biology": {
+        "units": [
+          "Reproduction",
+          "Genetics and Evolution",
+          "Biology and Human Welfare",
+          "Biotechnology and its Applications",
+          "Ecology and Environment"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Biology_SecP2_2026-27.pdf"
+      },
+      "Computer Science": {
+        "units": [
+          "Computational Thinking and Programming II",
+          "Computer Networks",
+          "Database Management",
+          "Society, Law and Ethics"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Computer_Science_SecP2_2026-27.pdf"
+      },
+      "Accountancy": {
+        "units": [
+          "Accounting for Partnership Firms",
+          "Accounting for Companies",
+          "Analysis of Financial Statements",
+          "Cash Flow Statement",
+          "Computerised Accounting (alternative)"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Accountancy_SecP2_2026-27.pdf"
+      },
+      "Economics": {
+        "units": [
+          "National Income and Related Aggregates",
+          "Money and Banking",
+          "Determination of Income and Employment",
+          "Government Budget and the Economy",
+          "Balance of Payments",
+          "Development Experience and Economic Reforms",
+          "Current Challenges in Indian Economy",
+          "Development Experience of India"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Economics_SecP2_2026-27.pdf"
+      },
+      "English Core": {
+        "units": [
+          "Reading Skills",
+          "Creative Writing",
+          "Literature and Long Reading Text"
+        ],
+        "url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/English_core_SecP2_2026-27.pdf"
+      }
+    }
+  },
+  "Kerala": {
+    "10": {
+      "Physics": {
+        "units": [
+          "Electric Energy: Consumption and Conservation",
+          "Electromagnetic Induction in Daily Life",
+          "Mechanical Advantage in Action"
+        ],
+        "url": "https://drive.google.com/open?id=18wb2Kp1SPilqgE-a6ZK1VVN62sfTmqUo",
+        "note": "SCERT revised textbook, Part 2. See SCERT for Part 1 and assessment guidance."
+      },
+      "Chemistry": {
+        "units": [
+          "Electrochemistry",
+          "Metals",
+          "Some Compounds of Industrial Importance"
+        ],
+        "url": "https://drive.google.com/open?id=1cHGIQaxjkqVTD1_YbCfp9kCkVF_dP_3t",
+        "note": "SCERT revised textbook, Part 2. See SCERT for Part 1 and assessment guidance."
+      },
+      "Biology": {
+        "units": [
+          "Chemoreception in Organisms",
+          "Immunity and Healthcare",
+          "Biology and Technology"
+        ],
+        "url": "https://drive.google.com/open?id=1JLFw27aNfA5_ZNvnO_e2Bl5oh-Wj4KtB",
+        "note": "SCERT revised textbook, Part 2. See SCERT for Part 1 and assessment guidance."
+      },
+      "Mathematics": {
+        "units": [
+          "Tangents",
+          "Polynomials and Equations",
+          "Circles and Lines",
+          "Geometry and Algebra",
+          "Solids",
+          "Statistics"
+        ],
+        "url": "https://drive.google.com/open?id=1GVBfquyXhO2anLH6OE_N-JO2BHmhZPDE",
+        "note": "SCERT revised textbook, Part 2. See SCERT for Part 1 and assessment guidance."
+      },
+      "History": {
+        "units": [
+          "Mass Movement for Freedom",
+          "The Glimpses of Free India",
+          "Democracy: An Indian Experience",
+          "Know the Indian Social System"
+        ],
+        "url": "https://drive.google.com/open?id=1aSOdfGCrQ45clMPKjH_Ki9Lfbq5zwcIU",
+        "note": "SCERT revised textbook, Part 2. See SCERT for Part 1 and assessment guidance."
+      },
+      "Geography": {
+        "units": [
+          "The Changing Earth",
+          "Indian Economy: Growth and Transformation",
+          "Towards Sustainability"
+        ],
+        "url": "https://drive.google.com/open?id=1Zk5e7LC2ioWtKUoDGjsuftoT0zmFANJV",
+        "note": "SCERT revised textbook, Part 2. See SCERT for Part 1 and assessment guidance."
+      }
+    }
+  }
+}
