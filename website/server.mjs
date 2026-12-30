@@ -41,7 +41,7 @@ const blocked=(a,b)=>!!q('SELECT 1 FROM blocks WHERE (uid=? AND other=?) OR (uid
 const limits=new Map();
 function throttle(k,n,ms){let v=limits.get(k);if(!v||v.until<Date.now()){v={n:0,until:Date.now()+ms};limits.set(k,v);}if(++v.n>n)fail(429,'Please try again later.');}
 async function answerFor(uid,messages){
- if(!aiAvailable())fail(503,'Online AI is not configured. Restart SkillProof and enter an OpenAI API key.');
+ if(!aiAvailable())fail(503,'Online AI is not configured on the server.');
  throttle('ai-user:'+uid,10,60000);
  const daily=Math.max(1,Math.min(10000,Number(process.env.SKILLPROOF_AI_DAILY_LIMIT)||100));
  throttle('ai-day:'+new Date().toISOString().slice(0,10),daily,86400000);

@@ -57,7 +57,7 @@ export async function resourceAnswer(question){
  if(/nptel|swayam|course|python|programming|machine learning|data science/i.test(q)){
   try{courses=await nptelCourses(question);}catch{}
  }
- let text='Online AI is not connected yet. Restart SkillProof and enter your OpenAI API key in the launcher to ask general questions.';
+ let text='Online AI is not connected yet. The site owner can configure the OpenAI API key on the server. Official resource links and limited local help are available meanwhile.';
  if(courses.length)text='These courses match your search in the available NPTEL catalog. Open a course to check enrollment and certification details.';
  else if(links.length)text='Open the official exam site for its latest syllabus and notices.';
  return {mode:'Resource search',text,sources:[...courses.map(c=>({title:c.title+' · '+c.instructor,url:c.url})),...links]};
