@@ -1,5 +1,7 @@
 FROM node:22-bookworm-slim
 WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 COPY *.mjs *.json ./
 COPY public ./public
 RUN mkdir -p /app/data && chown node:node /app/data
